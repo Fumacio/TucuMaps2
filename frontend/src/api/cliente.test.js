@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { api, sePuedeReintentar } from './cliente.js'
+import { api, descargar, sePuedeReintentar } from './cliente.js'
 
 // Reemplaza fetch por uno falso que responde lo que le pasemos, sin salir a internet.
 function simularRespuesta(status, cuerpo) {
@@ -145,5 +145,51 @@ describe('sePuedeReintentar (RF-06)', () => {
     expect(sePuedeReintentar({ codigo: 'NO_ENCONTRADO' })).toBe(false)
     expect(sePuedeReintentar({ codigo: 'DATOS_INVALIDOS' })).toBe(false)
     expect(sePuedeReintentar(null)).toBe(false)
+  })
+})
+
+describe('descargar() (RF-26)', () => {
+  function simularArchivo(encabezado) {
+    const archivo = new Blob(['planilla'])
+    const fetchFalso = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: new Headers(encabezado ? { 'Content-Disposition': encabezado } : {}),
+      blob: () => Promise.resolve(archivo),
+    })
+    vi.stubGlobal('fetch', fetchFalso)
+    return { fetchFalso, archivo }
+  }
+
+  it('manda la cookie y devuelve el archivo con el nombre del encabezado', async () => {
+    const { fetchFalso, archivo } = simularArchivo('attachment; filename="TucuMaps-exportacion-2026-12-03.xlsx"')
+
+    const resultado = await descargar('/admin/exportacion')
+
+    expect(resultado).toEqual({ archivo, nombre: 'TucuMaps-exportacion-2026-12-03.xlsx' })
+    const [url, opciones] = fetchFalso.mock.calls[0]
+    expect(url).toBe('/api/admin/exportacion')
+    expect(opciones.credentials).toBe('include')
+  })
+
+  it('sin Content-Disposition el nombre es null', async () => {
+    simularArchivo()
+    expect((await descargar('/admin/exportacion')).nombre).toBeNull()
+  })
+
+  it('un error de la API se lanza como en api()', async () => {
+    const error = { codigo: 'DEMASIADOS_INTENTOS', mensaje: 'Esperá unos minutos.' }
+    simularRespuesta(429, { error })
+    await expect(descargar('/admin/exportacion')).rejects.toEqual(error)
+  })
+
+  it('un error que no es JSON da el mensaje de servidor caído', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 502, json: () => Promise.reject(new Error('html')) }))
+    await expect(descargar('/admin/exportacion')).rejects.toMatchObject({ codigo: 'ERROR_SERVIDOR' })
+  })
+
+  it('sin conexión lanza SIN_CONEXION', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+    await expect(descargar('/admin/exportacion')).rejects.toMatchObject({ codigo: 'SIN_CONEXION' })
   })
 })

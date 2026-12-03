@@ -47,7 +47,7 @@ Scrum Master: lo cumple Nacho (ver [[Scrum TucuMaps]]). Nacho programa el backen
 | — | 16/11 | Reserva para imprevistos. Ensayo de la demo (despertar el backend antes). | Ensayo de la presentación. | — |
 
 > [!note] Después del Sprint 1
-> La exportación a Excel (RF-26) no estaba en el Sprint Backlog. La clase orientativa del TFI la marcó como requisito excluyente y el 26/11 Nacho decidió sumarla para la presentación final, que todavía no tiene fecha: el backend se hizo el 26/11 y el botón del panel queda para Lourdes.
+> La exportación a Excel (RF-26) no estaba en el Sprint Backlog. La clase orientativa del TFI la marcó como requisito excluyente y el 26/11 Nacho decidió sumarla para la presentación final, que todavía no tiene fecha: el backend se hizo el 26/11 y el botón del panel el 03/12 (#124).
 
 ## Fuera del alcance de la entrega
 

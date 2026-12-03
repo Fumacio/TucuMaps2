@@ -42,7 +42,18 @@ export function sePuedeReintentar(error) {
   return ERRORES_PASAJEROS.includes(error?.codigo)
 }
 
-export async function api(ruta, opciones = {}) {
+export function api(ruta, opciones = {}) {
+  return conAvisoDeDemora(() => pedir(ruta, opciones))
+}
+
+// RF-26: un GET que responde un archivo (la planilla de Excel) en vez de JSON. Devuelve
+// { archivo: Blob, nombre } con el nombre que manda el servidor. Los errores llegan en el JSON de
+// siempre y se lanzan igual que en api().
+export function descargar(ruta) {
+  return conAvisoDeDemora(() => pedirArchivo(ruta))
+}
+
+async function conAvisoDeDemora(hacerPedido) {
   let demorado = false
   const temporizador = setTimeout(() => {
     demorado = true
@@ -51,7 +62,7 @@ export async function api(ruta, opciones = {}) {
   }, UMBRAL_DEMORA_MS)
 
   try {
-    return await pedir(ruta, opciones)
+    return await hacerPedido()
   } finally {
     clearTimeout(temporizador)
     if (demorado) {
@@ -90,4 +101,35 @@ async function pedir(ruta, { metodo = 'GET', cuerpo } = {}) {
 
   if (!res.ok) throw datos?.error ?? ERROR_RESPUESTA_INVALIDA // datos puede ser null
   return datos
+}
+
+// Content-Disposition: attachment; filename="TucuMaps-exportacion-2026-12-03.xlsx"
+const NOMBRE_EN_ENCABEZADO = /filename="?([^";]+)"?/
+
+async function pedirArchivo(ruta) {
+  let res
+  try {
+    res = await fetch(`/api${ruta}`, { credentials: 'include' })
+  } catch {
+    throw ERROR_SIN_CONEXION
+  }
+
+  if (!res.ok) {
+    let datos
+    try {
+      datos = await res.json()
+    } catch {
+      throw ERROR_RESPUESTA_INVALIDA
+    }
+    throw datos?.error ?? ERROR_RESPUESTA_INVALIDA
+  }
+
+  let archivo
+  try {
+    archivo = await res.blob()
+  } catch {
+    throw ERROR_SIN_CONEXION // se cortó a mitad de la descarga
+  }
+  const nombre = res.headers.get('Content-Disposition')?.match(NOMBRE_EN_ENCABEZADO)?.[1] ?? null
+  return { archivo, nombre }
 }
