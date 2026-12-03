@@ -2166,3 +2166,69 @@ button.resumen-panel__dato:focus-visible {
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
   transform: rotate(-45deg);
 }
+
+/* Exportación a Excel (RF-26): el botón arriba y las opciones plegadas debajo. */
+.exportar {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.exportar__opciones {
+  width: 100%;
+  font-size: 0.9rem;
+}
+
+.exportar__opciones summary {
+  min-height: 32px;
+  color: var(--azul);
+  cursor: pointer;
+}
+
+.exportar__opciones summary:focus-visible {
+  outline: 3px solid var(--azul);
+  outline-offset: 2px;
+}
+
+.exportar__hojas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 8px 0;
+  padding: 0;
+  border: none;
+}
+
+.exportar__hojas legend {
+  margin-bottom: 4px;
+  padding: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.exportar__hojas label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+}
+
+.exportar__hojas input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--verde);
+}
+
+@media (min-width: 768px) {
+  .exportar__fechas {
+    grid-template-columns: repeat(2, minmax(0, 220px));
+  }
+}
+
+.exportar .formulario__error,
+.exportar .formulario__exito,
+.exportar .mensaje-error {
+  margin: 0;
+}

@@ -19,10 +19,11 @@ import {
   resolverReporte,
   retirarEvento,
   retirarReporte,
+  exportarExcel,
 } from './admin.js'
-import { api } from './cliente.js'
+import { api, descargar } from './cliente.js'
 
-vi.mock('./cliente.js', () => ({ api: vi.fn() }))
+vi.mock('./cliente.js', () => ({ api: vi.fn(), descargar: vi.fn() }))
 
 beforeEach(() => {
   vi.mocked(api).mockReset()
@@ -117,5 +118,19 @@ describe('moderación de reportes (RF-08, RF-13, RF-15)', () => {
       metodo: 'POST',
       cuerpo: { motivo: 'Falta la dirección' },
     })
+  })
+})
+
+describe('exportación a Excel (RF-26)', () => {
+  it('sin filtros pide la ruta sola', async () => {
+    await exportarExcel()
+    expect(descargar).toHaveBeenLastCalledWith('/admin/exportacion')
+  })
+
+  it('manda las hojas separadas por comas y las fechas', async () => {
+    await exportarExcel({ hojas: ['reportes', 'eventos'], desde: '2026-11-01', hasta: '2026-11-30' })
+    expect(descargar).toHaveBeenLastCalledWith(
+      '/admin/exportacion?hojas=reportes%2Ceventos&desde=2026-11-01&hasta=2026-11-30',
+    )
   })
 })

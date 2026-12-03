@@ -1,5 +1,5 @@
 // RF-08, RF-13, RF-15: moderación desde el panel. El backend exige el rol de administrador.
-import { api } from './cliente.js'
+import { api, descargar } from './cliente.js'
 
 export const POR_PAGINA = 20
 
@@ -105,4 +105,15 @@ export function rechazarEvento(id, motivo) {
 
 export function retirarEvento(id) {
   return accion(EVENTOS, id, 'retirar')
+}
+
+// RF-26: la planilla .xlsx. `hojas` es una lista ('lugares', 'reportes', 'eventos'); `desde` y
+// `hasta` (AAAA-MM-DD) filtran reportes y eventos. Lo que viene vacío no se manda.
+export function exportarExcel({ hojas = [], desde = '', hasta = '' } = {}) {
+  const parametros = new URLSearchParams()
+  if (hojas.length > 0) parametros.set('hojas', hojas.join(','))
+  if (desde) parametros.set('desde', desde)
+  if (hasta) parametros.set('hasta', hasta)
+  const consulta = parametros.toString()
+  return descargar(`/admin/exportacion${consulta ? `?${consulta}` : ''}`)
 }

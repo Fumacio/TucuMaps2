@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import ExportarExcel from '../components/ExportarExcel.jsx'
 import ModeracionEventos from '../components/ModeracionEventos.jsx'
 import ModeracionLugares from '../components/ModeracionLugares.jsx'
 import ModeracionReportes from '../components/ModeracionReportes.jsx'
@@ -14,7 +15,7 @@ const PESTANAS = [
   ['usuarios', 'Usuarios'],
 ]
 
-// RF-08, RF-13, RF-15, RF-16: panel de administración. La pestaña va en la dirección (?pestana=eventos)
+// RF-08, RF-13, RF-15, RF-16, RF-26: panel de administración. La pestaña va en la dirección (?pestana=eventos)
 // para volver a ella después de crear o editar un evento.
 function Admin() {
   return (
@@ -36,6 +37,7 @@ function Panel() {
     <div className="moderacion">
       <h1 className="agenda__titulo">Panel de administración</h1>
       <ResumenPanel actualizar={cambios} onIr={ir} />
+      <ExportarExcel />
       <div className="mis-envios__filtros moderacion__pestanas" role="group" aria-label="Qué administrar">
         {PESTANAS.map(([valor, etiqueta]) => (
           <button
