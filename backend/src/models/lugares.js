@@ -1,5 +1,5 @@
 const pool = require('../db/pool');
-const { aNumeros } = require('./comunes');
+const { aNumeros, paginar } = require('./comunes');
 
 // Columnas que se muestran en el mapa. El detalle suma el contenido histórico y su fuente.
 const COLUMNAS_LISTA = `id, nombre, categoria, descripcion, direccion, localidad, barrio,
@@ -37,20 +37,12 @@ const COLUMNAS_ADMIN = `${COLUMNAS_DETALLE}, activo, creado_en, actualizado_en`;
 const CAMPOS_EDITABLES = ['nombre', 'categoria', 'descripcion', 'contenido_historico', 'fuente',
   'direccion', 'localidad', 'barrio', 'horarios', 'precio_entrada', 'imagen_url', 'lat', 'lng'];
 
-// Devuelve { datos, total } de una página, ordenada por nombre. El total sale de la misma
-// consulta (count(*) OVER) para que coincida con la página; solo una página vacía lo pide aparte.
+// Devuelve { datos, total } de una página, ordenada por nombre (paginar() en comunes.js).
 async function listarTodos({ pagina, por_pagina }, db = pool) {
-  const { rows } = await db.query(
-    `SELECT ${COLUMNAS_ADMIN}, count(*) OVER ()::int AS total
-     FROM lugares ORDER BY nombre, id LIMIT $1 OFFSET $2`,
-    [por_pagina, (pagina - 1) * por_pagina],
-  );
-  if (rows.length === 0) {
-    const conteo = await db.query('SELECT count(*)::int AS total FROM lugares');
-    return { datos: [], total: conteo.rows[0].total };
-  }
-  const datos = rows.map(({ total, ...lugar }) => aNumeros(lugar)); // eslint-disable-line no-unused-vars
-  return { datos, total: rows[0].total };
+  const { filas, total } = await paginar(db, {
+    sql: `SELECT ${COLUMNAS_ADMIN} FROM lugares`, orden: 'nombre, id', pagina, porPagina: por_pagina,
+  });
+  return { datos: filas.map(aNumeros), total };
 }
 
 async function crear(datos, creadoPor, db = pool) {

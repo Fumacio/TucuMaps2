@@ -1,4 +1,5 @@
 const pool = require('../db/pool');
+const { paginar } = require('./comunes');
 
 // RF-09: ventana de 24 horas de los envíos de un usuario (reportes o propuestas de eventos).
 // La tabla y la columna del autor son constantes del código, nunca vienen del usuario.
@@ -65,14 +66,12 @@ function armarEnvio(fila) {
 
 // RF-07, RF-08: "Mis envíos". Junta reportes y propuestas de eventos del usuario, del más
 // nuevo al más viejo. Cada rama pone en null las columnas que no tiene, así el UNION ALL
-// queda con las mismas columnas. El total sale de la misma consulta (count(*) OVER) para que
-// coincida con la página; solo una página vacía lo pide aparte.
+// queda con las mismas columnas. La página y el total los arma paginar() (comunes.js).
 // - tipo: 'reporte', 'evento' o null para los dos.
 async function listarDeUsuario(usuarioId, { tipo, pagina, por_pagina: porPagina }, db = pool) {
   const filtros = [usuarioId, tipo ?? null];
-  const { rows } = await db.query(
-    `SELECT *, count(*) OVER ()::int AS total FROM (
-       SELECT 'reporte' AS clase, id, estado::text AS estado, motivo_rechazo, creado_en, actualizado_en,
+  const { filas, total } = await paginar(db, {
+    sql: `SELECT 'reporte' AS clase, id, estado::text AS estado, motivo_rechazo, creado_en, actualizado_en,
               tipo, descripcion, direccion, barrio, lat, lng,
               NULL AS nombre, NULL AS categoria, NULL AS modalidad, NULL AS lugar_nombre,
               NULL::bigint AS lugar_id, NULL::timestamptz AS inicio, NULL::timestamptz AS fin,
@@ -82,22 +81,10 @@ async function listarDeUsuario(usuarioId, { tipo, pagina, por_pagina: porPagina 
        SELECT 'evento', id, estado::text, motivo_rechazo, creado_en, actualizado_en,
               NULL, descripcion, direccion, barrio, lat, lng,
               nombre, categoria, modalidad, lugar_nombre, lugar_id, inicio, fin, flyer_url, etiquetas
-       FROM eventos WHERE propuesto_por = $1 AND ($2::text IS NULL OR $2 = 'evento')
-     ) envios
-     ORDER BY creado_en DESC, clase, id DESC
-     LIMIT $3 OFFSET $4`,
-    [...filtros, porPagina, (pagina - 1) * porPagina],
-  );
-  if (rows.length === 0) {
-    const conteo = await db.query(
-      `SELECT (SELECT count(*) FROM reportes WHERE usuario_id = $1 AND ($2::text IS NULL OR $2 = 'reporte'))
-            + (SELECT count(*) FROM eventos WHERE propuesto_por = $1 AND ($2::text IS NULL OR $2 = 'evento'))
-              AS total`,
-      filtros,
-    );
-    return { datos: [], total: Number(conteo.rows[0].total) };
-  }
-  return { datos: rows.map(armarEnvio), total: rows[0].total };
+       FROM eventos WHERE propuesto_por = $1 AND ($2::text IS NULL OR $2 = 'evento')`,
+    parametros: filtros, orden: 'creado_en DESC, clase, id DESC', pagina, porPagina,
+  });
+  return { datos: filas.map(armarEnvio), total };
 }
 
 // RF-16: al bloquear a un usuario, sus reportes y propuestas pendientes pasan a rechazado con

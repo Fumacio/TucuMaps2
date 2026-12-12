@@ -1,5 +1,5 @@
 const pool = require('../db/pool');
-const { aNumeros, persona } = require('./comunes');
+const { aNumeros, persona, paginar } = require('./comunes');
 
 // La vista eventos_vigentes ya deja solo los aprobados y los saca 24 hs después de su fin,
 // o de su inicio si no tiene fin (RF-08, RF-12). No tiene propuesto_por: el autor nunca sale.
@@ -132,7 +132,7 @@ function armarParaAdmin(f) {
 }
 
 // RF-15: lista del panel, del más nuevo al más viejo. Los filtros ausentes llegan en null.
-// Igual que en reportes, el total sale de la misma consulta y solo una página vacía lo pide aparte.
+// La página y el total los arma paginar() (comunes.js).
 const FILTROS_ADMIN = `
   WHERE ($1::estado_revision IS NULL OR e.estado = $1::estado_revision)
     AND ($2::text IS NULL OR e.categoria = $2)
@@ -141,16 +141,11 @@ const FILTROS_ADMIN = `
 
 async function listarParaAdmin({ estado, categoria, archivado, ia_veredicto, pagina, por_pagina }, db = pool) {
   const filtros = [estado ?? null, categoria ?? null, archivado ?? null, ia_veredicto ?? null];
-  const { rows } = await db.query(
-    `SELECT lista.*, count(*) OVER ()::int AS total FROM (${SELECT_ADMIN} ${FILTROS_ADMIN}) lista
-     ORDER BY creado_en DESC, id DESC LIMIT $5 OFFSET $6`,
-    [...filtros, por_pagina, (pagina - 1) * por_pagina],
-  );
-  if (rows.length === 0) {
-    const conteo = await db.query(`SELECT count(*)::int AS total FROM eventos e ${FILTROS_ADMIN}`, filtros);
-    return { datos: [], total: conteo.rows[0].total };
-  }
-  return { datos: rows.map(armarParaAdmin), total: rows[0].total };
+  const { filas, total } = await paginar(db, {
+    sql: `${SELECT_ADMIN} ${FILTROS_ADMIN}`, parametros: filtros,
+    orden: 'creado_en DESC, id DESC', pagina, porPagina: por_pagina,
+  });
+  return { datos: filas.map(armarParaAdmin), total };
 }
 
 // RF-26: todos los eventos para la planilla de Excel, por fecha de inicio, sin paginar.

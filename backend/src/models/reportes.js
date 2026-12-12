@@ -1,5 +1,5 @@
 const pool = require('../db/pool');
-const { aNumeros, persona } = require('./comunes');
+const { aNumeros, persona, paginar } = require('./comunes');
 
 // La vista reportes_activos ya deja solo los aprobados con menos de 24 hs desde su aprobación
 // (RF-11). No tiene usuario_id ni revisado_por: el autor y el moderador nunca salen (RF-04).
@@ -116,7 +116,7 @@ function armarParaAdmin(f) {
 // RF-15: lista del panel, del más nuevo al más viejo. Los filtros ausentes llegan en null.
 // `hasta` llega con milisegundos (23:59:59.999 si es un día) y creado_en tiene microsegundos:
 // se compara con el milisegundo siguiente para no dejar afuera el final del día.
-// Igual que en lugares, el total sale de la misma consulta y solo una página vacía lo pide aparte.
+// La página y el total los arma paginar() (comunes.js).
 const FILTROS_ADMIN = `
   WHERE ($1::estado_reporte IS NULL OR r.estado = $1::estado_reporte)
     AND ($2::text IS NULL OR r.tipo = $2)
@@ -126,16 +126,11 @@ const FILTROS_ADMIN = `
 
 async function listarParaAdmin({ estado, tipo, ia_veredicto, desde, hasta, pagina, por_pagina }, db = pool) {
   const filtros = [estado ?? null, tipo ?? null, ia_veredicto ?? null, desde ?? null, hasta ?? null];
-  const { rows } = await db.query(
-    `SELECT lista.*, count(*) OVER ()::int AS total FROM (${SELECT_ADMIN} ${FILTROS_ADMIN}) lista
-     ORDER BY creado_en DESC, id DESC LIMIT $6 OFFSET $7`,
-    [...filtros, por_pagina, (pagina - 1) * por_pagina],
-  );
-  if (rows.length === 0) {
-    const conteo = await db.query(`SELECT count(*)::int AS total FROM reportes r ${FILTROS_ADMIN}`, filtros);
-    return { datos: [], total: conteo.rows[0].total };
-  }
-  return { datos: rows.map(armarParaAdmin), total: rows[0].total };
+  const { filas, total } = await paginar(db, {
+    sql: `${SELECT_ADMIN} ${FILTROS_ADMIN}`, parametros: filtros,
+    orden: 'creado_en DESC, id DESC', pagina, porPagina: por_pagina,
+  });
+  return { datos: filas.map(armarParaAdmin), total };
 }
 
 // RF-15: detalle del panel, en cualquier estado (también las alertas vencidas, RF-11).
