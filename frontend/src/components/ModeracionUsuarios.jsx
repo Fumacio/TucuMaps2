@@ -1,20 +1,17 @@
 import { useState } from 'react'
-import { POR_PAGINA, bloquearUsuario, desbloquearUsuario, obtenerUsuariosAdmin } from '../api/admin.js'
+import { bloquearUsuario, desbloquearUsuario, obtenerUsuariosAdmin } from '../api/admin.js'
 import { useSesion } from '../context/sesion.js'
 import { useListaAdmin } from '../hooks/useListaAdmin.js'
-import AvisoAccion from './AvisoAccion.jsx'
-import Cargando from './Cargando.jsx'
 import ConfirmarAccion from './ConfirmarAccion.jsx'
 import { textoFechaCorta } from './fechas.js'
-import MensajeError from './MensajeError.jsx'
-import Paginacion from './Paginacion.jsx'
+import ListaPanel from './ListaPanel.jsx'
 
 const FILTROS_INICIALES = { q: '', bloqueado: '' }
 
 // RF-16: buscar usuarios y bloquearlos o desbloquearlos.
 function ModeracionUsuarios({ onCambio }) {
   const lista = useListaAdmin(obtenerUsuariosAdmin, FILTROS_INICIALES, onCambio)
-  const { filtros, cambiarFiltro, elementos, cargando, error, aviso } = lista
+  const { filtros, cambiarFiltro } = lista
   const [texto, setTexto] = useState('')
   const { usuario: yo } = useSesion()
 
@@ -49,35 +46,19 @@ function ModeracionUsuarios({ onCambio }) {
         </button>
       </form>
 
-      {aviso && <AvisoAccion aviso={aviso} />}
-      {cargando && elementos.length === 0 && !error && (
-        <Cargando className="agenda__aviso" texto="Cargando usuarios…" />
-      )}
-      {error && <MensajeError className="agenda__aviso" error={error} onReintentar={lista.recargar} />}
-      {!cargando && !error && elementos.length === 0 && (
-        <p className="agenda__aviso" role="status">
-          No hay usuarios con estos filtros.
-        </p>
-      )}
-
-      {elementos.length > 0 && (
-        <ul className="moderacion__lista">
-          {elementos.map((usuario) => (
-            <li key={usuario.id}>
-              <TarjetaUsuario
-                usuario={usuario}
-                esMiCuenta={usuario.id === yo?.id}
-                bloquear={() => lista.ejecutar(bloquearUsuario(usuario.id), `Se bloqueó a ${usuario.nombre}.`)}
-                desbloquear={() =>
-                  lista.ejecutar(desbloquearUsuario(usuario.id), `Se desbloqueó a ${usuario.nombre}.`)
-                }
-              />
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <Paginacion pagina={lista.pagina} total={lista.total} porPagina={POR_PAGINA} onCambiar={lista.irAPagina} />
+      <ListaPanel
+        lista={lista}
+        textoCargando="Cargando usuarios…"
+        textoVacio="No hay usuarios con estos filtros."
+        tarjeta={(usuario) => (
+          <TarjetaUsuario
+            usuario={usuario}
+            esMiCuenta={usuario.id === yo?.id}
+            bloquear={() => lista.ejecutar(bloquearUsuario(usuario.id), `Se bloqueó a ${usuario.nombre}.`)}
+            desbloquear={() => lista.ejecutar(desbloquearUsuario(usuario.id), `Se desbloqueó a ${usuario.nombre}.`)}
+          />
+        )}
+      />
     </section>
   )
 }

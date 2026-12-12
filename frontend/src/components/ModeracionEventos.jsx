@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom'
 import {
-  POR_PAGINA,
   aprobarEvento,
   obtenerEventosAdmin,
   rechazarEvento,
@@ -9,13 +8,10 @@ import {
 import imagenEvento from '../assets/evento.png'
 import { useListaAdmin } from '../hooks/useListaAdmin.js'
 import AccionesModeracion from './AccionesModeracion.jsx'
-import AvisoAccion from './AvisoAccion.jsx'
-import Cargando from './Cargando.jsx'
 import { nombreDeEstado } from './estadosEnvio.js'
 import { textoFechaCorta, textoFechaEvento } from './fechas.js'
 import { CATEGORIAS_EVENTO, MODALIDADES_EVENTO } from './iconoEvento.js'
-import MensajeError from './MensajeError.jsx'
-import Paginacion from './Paginacion.jsx'
+import ListaPanel from './ListaPanel.jsx'
 import { enlaceAlMapa } from './ubicacion.js'
 
 const ESTADOS = [
@@ -50,7 +46,7 @@ function accionesDe({ estado, archivado }) {
 // RF-08, RF-13, RF-15: la cola de eventos del panel. Arranca en los pendientes.
 function ModeracionEventos({ onCambio }) {
   const lista = useListaAdmin(obtenerEventosAdmin, FILTROS_INICIALES, onCambio)
-  const { filtros, cambiarFiltro, elementos, cargando, error, aviso } = lista
+  const { filtros, cambiarFiltro } = lista
 
   function cambiar(evento) {
     cambiarFiltro(evento.target.name, evento.target.value)
@@ -96,29 +92,17 @@ function ModeracionEventos({ onCambio }) {
         </label>
       </form>
 
-      {aviso && <AvisoAccion aviso={aviso} />}
-      {cargando && elementos.length === 0 && !error && <Cargando className="agenda__aviso" texto="Cargando eventos…" />}
-      {error && <MensajeError className="agenda__aviso" error={error} onReintentar={lista.recargar} />}
-      {!cargando && !error && elementos.length === 0 && (
-        <p className="agenda__aviso" role="status">
-          No hay eventos con estos filtros.
-        </p>
-      )}
-
-      {elementos.length > 0 && (
-        <ul className="moderacion__lista">
-          {elementos.map((evento) => (
-            <li key={evento.id}>
-              <TarjetaEvento
-                evento={evento}
-                alElegir={(accion, motivo) => lista.ejecutar(hacer(accion, evento.id, motivo), RESULTADOS[accion])}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <Paginacion pagina={lista.pagina} total={lista.total} porPagina={POR_PAGINA} onCambiar={lista.irAPagina} />
+      <ListaPanel
+        lista={lista}
+        textoCargando="Cargando eventos…"
+        textoVacio="No hay eventos con estos filtros."
+        tarjeta={(evento) => (
+          <TarjetaEvento
+            evento={evento}
+            alElegir={(accion, motivo) => lista.ejecutar(hacer(accion, evento.id, motivo), RESULTADOS[accion])}
+          />
+        )}
+      />
     </section>
   )
 }
