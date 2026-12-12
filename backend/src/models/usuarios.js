@@ -1,4 +1,5 @@
 const pool = require('../db/pool');
+const { paginar } = require('./comunes');
 
 const COLUMNAS = 'id, nombre, email, password_hash, rol, email_verificado, bloqueado, token_version';
 
@@ -108,20 +109,15 @@ const FILTROS_ADMIN = `
     AND ($2::text IS NULL OR u.nombre ILIKE $2 ESCAPE '\\' OR u.email ILIKE $2 ESCAPE '\\')`;
 const patronBusqueda = (q) => (q ? `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%` : null);
 
-// RF-16: lista del panel, del más nuevo al más viejo. Igual que en reportes, el total sale de la
-// misma consulta y solo una página vacía lo pide aparte.
+// RF-16: lista del panel, del más nuevo al más viejo. La página y el total los arma paginar()
+// (comunes.js).
 async function listarParaAdmin({ bloqueado, q, pagina, por_pagina }, db = pool) {
   const filtros = [bloqueado ?? null, patronBusqueda(q)];
-  const { rows } = await db.query(
-    `SELECT lista.*, count(*) OVER ()::int AS total FROM (${SELECT_ADMIN} ${FILTROS_ADMIN}) lista
-     ORDER BY creado_en DESC, id DESC LIMIT $3 OFFSET $4`,
-    [...filtros, por_pagina, (pagina - 1) * por_pagina],
-  );
-  if (rows.length === 0) {
-    const conteo = await db.query(`SELECT count(*)::int AS total FROM usuarios u ${FILTROS_ADMIN}`, filtros);
-    return { datos: [], total: conteo.rows[0].total };
-  }
-  return { datos: rows.map(({ total, ...u }) => armarParaAdmin(u)), total: rows[0].total }; // eslint-disable-line no-unused-vars
+  const { filas, total } = await paginar(db, {
+    sql: `${SELECT_ADMIN} ${FILTROS_ADMIN}`, parametros: filtros,
+    orden: 'creado_en DESC, id DESC', pagina, porPagina: por_pagina,
+  });
+  return { datos: filas.map(armarParaAdmin), total };
 }
 
 async function buscarParaAdmin(id, db = pool) {
