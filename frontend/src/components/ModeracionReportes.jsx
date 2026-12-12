@@ -1,5 +1,4 @@
 import {
-  POR_PAGINA,
   aprobarReporte,
   obtenerReportesAdmin,
   rechazarReporte,
@@ -8,13 +7,10 @@ import {
 } from '../api/admin.js'
 import { useListaAdmin } from '../hooks/useListaAdmin.js'
 import AccionesModeracion from './AccionesModeracion.jsx'
-import AvisoAccion from './AvisoAccion.jsx'
-import Cargando from './Cargando.jsx'
 import { nombreDeEstado } from './estadosEnvio.js'
 import { textoFechaCorta } from './fechas.js'
 import { datosTipoAlerta, TIPOS_ALERTA, textoConfirmaciones } from './iconoAlerta.js'
-import MensajeError from './MensajeError.jsx'
-import Paginacion from './Paginacion.jsx'
+import ListaPanel from './ListaPanel.jsx'
 import { enlaceAlMapa } from './ubicacion.js'
 
 const ESTADOS = [
@@ -52,7 +48,7 @@ function hacer(accion, id, motivo) {
 // RF-08, RF-13, RF-15: la cola de reportes del panel. Arranca mostrando todos.
 function ModeracionReportes({ onCambio }) {
   const lista = useListaAdmin(pedirReportes, FILTROS_INICIALES, onCambio)
-  const { filtros, cambiarFiltro, elementos, cargando, error, aviso } = lista
+  const { filtros, cambiarFiltro } = lista
 
   function cambiar(evento) {
     cambiarFiltro(evento.target.name, evento.target.value)
@@ -92,29 +88,17 @@ function ModeracionReportes({ onCambio }) {
         </label>
       </form>
 
-      {aviso && <AvisoAccion aviso={aviso} />}
-      {cargando && elementos.length === 0 && !error && <Cargando className="agenda__aviso" texto="Cargando reportes…" />}
-      {error && <MensajeError className="agenda__aviso" error={error} onReintentar={lista.recargar} />}
-      {!cargando && !error && elementos.length === 0 && (
-        <p className="agenda__aviso" role="status">
-          No hay reportes con estos filtros.
-        </p>
-      )}
-
-      {elementos.length > 0 && (
-        <ul className="moderacion__lista">
-          {elementos.map((reporte) => (
-            <li key={reporte.id}>
-              <TarjetaReporte
-                reporte={reporte}
-                alElegir={(accion, motivo) => lista.ejecutar(hacer(accion, reporte.id, motivo), RESULTADOS[accion])}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <Paginacion pagina={lista.pagina} total={lista.total} porPagina={POR_PAGINA} onCambiar={lista.irAPagina} />
+      <ListaPanel
+        lista={lista}
+        textoCargando="Cargando reportes…"
+        textoVacio="No hay reportes con estos filtros."
+        tarjeta={(reporte) => (
+          <TarjetaReporte
+            reporte={reporte}
+            alElegir={(accion, motivo) => lista.ejecutar(hacer(accion, reporte.id, motivo), RESULTADOS[accion])}
+          />
+        )}
+      />
     </section>
   )
 }

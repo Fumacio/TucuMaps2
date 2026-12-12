@@ -1,20 +1,16 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { POR_PAGINA, cambiarActivoLugar, obtenerLugaresAdmin } from '../api/admin.js'
+import { cambiarActivoLugar, obtenerLugaresAdmin } from '../api/admin.js'
 import { useListaAdmin } from '../hooks/useListaAdmin.js'
-import AvisoAccion from './AvisoAccion.jsx'
-import Cargando from './Cargando.jsx'
 import ConfirmarAccion from './ConfirmarAccion.jsx'
 import { CATEGORIAS_LUGAR, fotoChica } from './iconoLugar.js'
-import MensajeError from './MensajeError.jsx'
-import Paginacion from './Paginacion.jsx'
+import ListaPanel from './ListaPanel.jsx'
 
 const SIN_FILTROS = {}
 
 // RF-13: los lugares del mapa, también los ocultos. No se borran: se ocultan.
 function ModeracionLugares() {
   const lista = useListaAdmin(obtenerLugaresAdmin, SIN_FILTROS)
-  const { elementos, cargando, error, aviso } = lista
 
   return (
     <section aria-label="Lugares">
@@ -24,36 +20,22 @@ function ModeracionLugares() {
         </Link>
       </div>
 
-      {aviso && <AvisoAccion aviso={aviso} />}
-      {cargando && elementos.length === 0 && !error && (
-        <Cargando className="agenda__aviso" texto="Cargando lugares…" />
-      )}
-      {error && <MensajeError className="agenda__aviso" error={error} onReintentar={lista.recargar} />}
-      {!cargando && !error && elementos.length === 0 && (
-        <p className="agenda__aviso" role="status">
-          Todavía no hay lugares.
-        </p>
-      )}
-
-      {elementos.length > 0 && (
-        <ul className="moderacion__lista">
-          {elementos.map((lugar) => (
-            <li key={lugar.id}>
-              <TarjetaLugar
-                lugar={lugar}
-                cambiarActivo={(activo) =>
-                  lista.ejecutar(
-                    cambiarActivoLugar(lugar.id, activo),
-                    activo ? `${lugar.nombre} se volvió a mostrar en el mapa.` : `${lugar.nombre} se ocultó del mapa.`,
-                  )
-                }
-              />
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <Paginacion pagina={lista.pagina} total={lista.total} porPagina={POR_PAGINA} onCambiar={lista.irAPagina} />
+      <ListaPanel
+        lista={lista}
+        textoCargando="Cargando lugares…"
+        textoVacio="Todavía no hay lugares."
+        tarjeta={(lugar) => (
+          <TarjetaLugar
+            lugar={lugar}
+            cambiarActivo={(activo) =>
+              lista.ejecutar(
+                cambiarActivoLugar(lugar.id, activo),
+                activo ? `${lugar.nombre} se volvió a mostrar en el mapa.` : `${lugar.nombre} se ocultó del mapa.`,
+              )
+            }
+          />
+        )}
+      />
     </section>
   )
 }
