@@ -395,15 +395,6 @@ h3 {
   outline-offset: 2px;
 }
 
-.barra-inferior__boton--pronto {
-  border: none;
-  background: none;
-  font: inherit;
-  font-size: 0.75rem;
-  opacity: 0.6;
-  cursor: default;
-}
-
 /* ---------- Formularios de cuenta (RF-01, RF-03) ---------- */
 
 .pagina-formulario {
@@ -1722,7 +1713,9 @@ h3 {
   color: #fff;
 }
 
-.mis-envios__lista {
+/* La misma lista de tarjetas en Mis aportes y en el panel. */
+.mis-envios__lista,
+.moderacion__lista {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -1910,15 +1903,6 @@ h3 {
   top: 8px;
   z-index: 10;
   margin-bottom: 12px;
-}
-
-.moderacion__lista {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .moderacion__texto {
